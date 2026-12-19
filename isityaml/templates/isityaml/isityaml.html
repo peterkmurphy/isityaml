@@ -12,8 +12,8 @@
       whether text is <a href="https://yaml.org/">YAML</a> - &quot;a human friendly
       data serialization standard for all programming languages&quot; - or
       <strong>not</strong>.  Users type or paste text, then click the "Submit" button.
-      If valid YAML has been entered, the input is shown in
-      <a href="https://yaml.org/spec/1.2.2/#canonical-form">canonical form</a>;
+      If valid YAML has been entered, the input is shown in a normalized
+      rendering convention from the YAML 1.1 tradition (canonical form);
       otherwise, the application presents an error message.
     </p>
     <p>
@@ -34,7 +34,7 @@
     <h2>Installation and Dependencies</h2>
     <p>
       "Is it YAML?" depends on <a href="https://www.djangoproject.com/">Django</a> (≥ 5.2) and
-      <a href="https://pyyaml.org/">PyYAML</a> (≥ 6.0). Installation is as simple as:
+      <a href="https://pypi.org/project/ozzyyaml/">ozzyyaml</a> (≥ 0.4.1). Installation is as simple as:
     </p>
     <pre><code class="language-bash">pip install isityaml
 </code></pre>
@@ -135,12 +135,12 @@ elif result.yamlstate == STATE_POST_NO:
       vector mentioned in the video, and see if it could appear here.
     </p>
     <p>
-      &quot;Is It YAML?&quot; uses <a href="https://pypi.org/project/PyYAML/">PyYAML</a> as
+      &quot;Is It YAML?&quot; uses <a href="https://pypi.org/project/ozzyyaml/">ozzyyaml</a> as
       the underlying parser. As Tom Eastman explained, if one is not careful with
-      untrusted input, PyYAML can take it and execute untrusted code. YAML can be used
+      untrusted input, some YAML libraries can take it and execute untrusted code. YAML can be used
       to represent many things, including Python functions called with specific arguments.
-      YAML uses tags to indicate the types of data one may encounter in the document, and PyYAML
-      supports tags of the format <code>!!python/object/apply:<em>module</em>.<em>function</em></code>
+      YAML uses tags to indicate the types of data one may encounter in the document, and some
+      loaders support tags of the format <code>!!python/object/apply:<em>module</em>.<em>function</em></code>
       to represent the Python function <code><em>module</em>.<em>function</em></code>. The tag is
       just the type of the data, and the value of such types is a sequence, representing
       the arguments passed to the function to be executed. To use the examples provided at the
@@ -224,9 +224,9 @@ metadata:
     <h2>Implementation notes</h2>
     <p>
       One of the outstanding <a href="https://github.com/yaml/pyyaml/issues/94">issues of PyYAML</a>
-      is that anchor and alias names are limited to
+      was that anchor and alias names were limited to
       ASCII characters. The YAML specification is more generous with the characters it can support for
-      anchors and aliases. The following is legitimate YAML, but PyYAML generally chokes on this:
+      anchors and aliases. The following is legitimate YAML:
     </p>
     <pre><code language="yaml"># Songwriters: (gb) West Richard / Colin Gilbert Angus / Richard (gb) West
 # Ebeneezer Goode lyrics © Warner/Chappell Music, Inc
@@ -234,8 +234,7 @@ metadata:
 - *😁
 </code></pre>
     <p>
-      I've overloaded the scanner - the part of the parser concerned with scanning input characters, one
-      at a time - in "Is it YAML?", so that it can read and parse YAML with anchors and aliases made up of
+      "Is it YAML?" now parses with ozzyyaml, which accepts anchors and aliases made up of
       emoticons, Greek characters, Russian characters, Vietnamese characters, and the characters of
       other languages.
     </p>
