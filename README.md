@@ -7,14 +7,14 @@
 standard for all programming languages" - or not.
 
 Users type or paste text, then click the "Submit" button. If valid YAML has been
-entered, the input is shown in
-[canonical form](https://yaml.org/spec/1.2.2/#canonical-form); otherwise, the
-application presents an error message.
+entered, the input is shown in a normalized rendering convention from the YAML
+1.1 tradition (canonical form); otherwise, the application presents an error
+message.
 
 ## Installation and Dependencies
 
 "Is it YAML?" depends on [Django](https://www.djangoproject.com/) (≥ 5.2) and
-[PyYAML](https://pyyaml.org/) (≥ 6.0). Installation is as simple as:
+[ozzyyaml](https://pypi.org/project/ozzyyaml/) (≥ 0.4.1). Installation is as simple as:
 
 ```bash
 pip install isityaml

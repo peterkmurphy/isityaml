@@ -3,67 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 
-from yaml import SafeLoader, compose_all, serialize_all
-from yaml.error import YAMLError
-from yaml.scanner import ScannerError
-
-# The following code updates the scanner so that it can deal with Unicode
-# anchors and aliases.
-#
-# PKM2017 - hopefully this will be removed in future versions of the code
-# as the YAML parser will be updated to sort out this bug.
-#
-# Stock PyYAML (through at least 6.x) still restricts anchor/alias names to
-# ASCII; subclass SafeLoader so compose_all's Loader type stays satisfied.
-
-
-class Loader12(SafeLoader):
-    """SafeLoader with Unicode-capable anchors and aliases."""
-
-    def scan_anchor(self, TokenClass: type[Any]) -> Any:
-        """Scan an anchor or alias name per YAML 1.2 character rules.
-
-        Commas and flow indicators are not allowed in anchor/alias names.
-        Unlike the stock scanner, names need not be ASCII alphanumeric only.
-        """
-        start_mark = self.get_mark()
-        indicator = self.peek()
-        if indicator == "*":
-            name = "alias"
-        else:
-            name = "anchor"
-        self.forward()
-        length = 0
-        ch = self.peek(length)
-        while ch not in "\0 \t\r\n\x85\u2028\u2029,[]{}":
-            length += 1
-            ch = self.peek(length)
-        if not length:
-            raise ScannerError(
-                f"while scanning an {name}",
-                start_mark,
-                "expected alphabetic or numeric character, but found {!r}".format(
-                    ch.encode("utf-8")
-                ),
-                self.get_mark(),
-            )
-        value = self.prefix(length)
-        self.forward(length)
-        ch = self.peek()
-        if ch not in "\0 \t\r\n\x85\u2028\u2029?:,]}%@`":
-            raise ScannerError(
-                f"while scanning an {name}",
-                start_mark,
-                "expected alphabetic or numeric character, but found {!r}".format(
-                    ch.encode("utf-8")
-                ),
-                self.get_mark(),
-            )
-        end_mark = self.get_mark()
-        return TokenClass(value, start_mark, end_mark)
-
+import ozzyyaml
+from ozzyyaml import OzzyYamlError
 
 STATE_GET = 0  # Used only for get requests / no check yet.
 STATE_POST_YES = 1  # Successful parse (YAML composed).
@@ -97,7 +39,7 @@ def empty_check_result() -> YamlCheckResult:
     return YamlCheckResult(yamlstate=STATE_GET)
 
 
-# Bound hostile / accidental megabyte-scale pastes before PyYAML allocates.
+# Bound hostile / accidental megabyte-scale pastes before the parser allocates.
 MAX_YAML_INPUT_BYTES = 1_000_000
 MAX_YAML_OUTPUT_CHARS = 2_000_000
 
@@ -124,10 +66,13 @@ def check_yaml(text: str | None) -> YamlCheckResult:
         )
 
     try:
-        composition = compose_all(raw, Loader12)
-        yamlcanon = serialize_all(composition, canonical=True, allow_unicode=True)
-        if len(yamlcanon) == 0:
+        docs = ozzyyaml.load_all_value(raw)
+        if not docs:
             yamlcanon = COMMENTSTR
+        else:
+            yamlcanon = "".join(
+                ozzyyaml.dump_value(doc, style="canonical") for doc in docs
+            )
         if len(yamlcanon) > MAX_YAML_OUTPUT_CHARS:
             return YamlCheckResult(
                 yamlstate=STATE_POST_NO,
@@ -135,7 +80,7 @@ def check_yaml(text: str | None) -> YamlCheckResult:
                 yamloriginal=raw[:2000],
             )
         return YamlCheckResult(yamlstate=STATE_POST_YES, yamlcanon=yamlcanon)
-    except (YAMLError, AttributeError, TypeError) as e:
+    except OzzyYamlError as e:
         return YamlCheckResult(
             yamlstate=STATE_POST_NO,
             yamlerror=str(e),

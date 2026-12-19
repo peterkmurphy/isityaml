@@ -5,4 +5,4 @@ jobs:
     uses: peterkmurphy/.github/.github/workflows/python-django-app.yml@v1
     with:
       python-versions: '["3.10", "3.11", "3.12", "3.13", "3.14"]'
-      run-command: pytest tests -q
+      run-command: git submodule update --init && pytest tests -q

@@ -10,12 +10,9 @@ from isityaml.yaml_check import (
     STATE_GET,
     STATE_POST_NO,
     STATE_POST_YES,
-    Loader12,
     check_yaml,
     empty_check_result,
 )
-from yaml import SafeLoader, compose_all
-from yaml.scanner import ScannerError
 
 
 class TestEmptyAndBasics(unittest.TestCase):
@@ -51,7 +48,7 @@ class TestEmptyAndBasics(unittest.TestCase):
 
 
 class TestUnicodeAnchorsAndAliases(unittest.TestCase):
-    """Loader12 must accept Unicode anchor/alias names that SafeLoader rejects."""
+    """ozzyyaml accepts Unicode anchor/alias names."""
 
     UNICODE_SAMPLES = (
         ("latin-1", "x: &über y\nz: *über\n"),
@@ -59,17 +56,6 @@ class TestUnicodeAnchorsAndAliases(unittest.TestCase):
         ("cjk", 'items:\n  - &汉 "bittersweet"\n  - *汉\n'),
         ("cafe", "label: &café value\nother: *café\n"),
     )
-
-    def test_stock_safeloader_rejects_unicode_anchors(self):
-        for name, sample in self.UNICODE_SAMPLES:
-            with self.subTest(sample=name), self.assertRaises(ScannerError):
-                list(compose_all(sample, Loader=SafeLoader))
-
-    def test_loader12_accepts_unicode_anchors(self):
-        for name, sample in self.UNICODE_SAMPLES:
-            with self.subTest(sample=name):
-                docs = list(compose_all(sample, Loader=Loader12))
-                self.assertGreaterEqual(len(docs), 1)
 
     def test_check_yaml_accepts_unicode_anchors(self):
         for name, sample in self.UNICODE_SAMPLES:
@@ -87,9 +73,27 @@ class TestUnicodeAnchorsAndAliases(unittest.TestCase):
         sample = "x: &anchor y\nz: *anchor\n"
         result = check_yaml(sample)
         self.assertEqual(result.yamlstate, STATE_POST_YES)
-        # Stock loader should also accept ASCII
-        docs = list(compose_all(sample, Loader=SafeLoader))
-        self.assertGreaterEqual(len(docs), 1)
+
+
+class TestCoreSchemaDivergences(unittest.TestCase):
+    """Core vs YAML 1.1 resolution differences are expected, not failures."""
+
+    def test_yes_stays_string(self):
+        result = check_yaml("yes\n")
+        self.assertEqual(result.yamlstate, STATE_POST_YES)
+        self.assertIn('!!str "yes"', result.yamlcanon)
+        self.assertNotIn("!!bool", result.yamlcanon)
+
+    def test_timestamp_stays_string(self):
+        result = check_yaml("2020-01-01\n")
+        self.assertEqual(result.yamlstate, STATE_POST_YES)
+        self.assertIn('!!str "2020-01-01"', result.yamlcanon)
+        self.assertNotIn("!!timestamp", result.yamlcanon)
+
+    def test_hex_int_renders_as_decimal(self):
+        result = check_yaml("0x17\n")
+        self.assertEqual(result.yamlstate, STATE_POST_YES)
+        self.assertIn('!!int "23"', result.yamlcanon)
 
 
 class TestDoSGuards(unittest.TestCase):
