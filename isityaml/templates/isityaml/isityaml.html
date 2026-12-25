@@ -135,8 +135,7 @@ elif result.yamlstate == STATE_POST_NO:
       vector mentioned in the video, and see if it could appear here.
     </p>
     <p>
-      &quot;Is It YAML?&quot; uses <a href="https://pypi.org/project/ozzyyaml/">ozzyyaml</a> as
-      the underlying parser. As Tom Eastman explained, if one is not careful with
+      As Tom Eastman explained, if one is not careful with
       untrusted input, some YAML libraries can take it and execute untrusted code. YAML can be used
       to represent many things, including Python functions called with specific arguments.
       YAML uses tags to indicate the types of data one may encounter in the document, and some
@@ -160,7 +159,7 @@ elif result.yamlstate == STATE_POST_NO:
     <pre><code language="yaml">---
 !!map {
   ? !!str "goodbye"
-  : !!python/object/apply:os.system [
+  : !!seq [
     !!str "rm *",
   ],
 }</code></pre>
